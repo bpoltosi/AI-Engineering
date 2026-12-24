@@ -90,8 +90,9 @@ def main(argv=None):
         return 2
 
     try:
-        images = collect_image_paths(args.input)
+        # Verifica o modelo primeiro para orientar o treinamento inicial corretamente.
         learner = load_model(args.model)
+        images = collect_image_paths(args.input)
         results = predict_paths(learner, images, batch_size=args.batch_size)
     except (FileNotFoundError, ValueError, RuntimeError) as error:
         print(f"Erro: {error}", file=sys.stderr)
