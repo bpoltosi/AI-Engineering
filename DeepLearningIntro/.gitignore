@@ -1,4 +1,4 @@
-# Ambiente virtual
+# Ambientes virtuais
 .venv/
 venv/
 
@@ -9,16 +9,20 @@ __pycache__/
 # Jupyter
 .ipynb_checkpoints/
 
-# Dataset
+# Dataset de entrada (não versionar imagens locais)
 dataset/
 
-# Modelos treinados
+# Modelo treinado (gerado localmente)
 models/
 *.pth
 *.pkl
 
 # FastAI
 .fastai/
+
+# Relatórios e benchmarks gerados
+reports/*.json
+reports/*.csv
 
 # VS Code
 .vscode/
