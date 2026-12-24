@@ -33,5 +33,17 @@ jobs:
         run: python -m compileall -q src tests main.py
       - name: Run unit tests
         run: python -m unittest discover -s tests -t . -v
-      - name: Smoke test application
-        run: python main.py
+      - name: Train model for CLI smoke test
+        run: python -m src.train
+      - name: Smoke test interactive prediction
+        shell: pwsh
+        run: |
+          @(
+            "1"
+            "Feminino"
+            "22"
+            "0"
+            "0"
+            "80"
+            "n"
+          ) | python main.py
