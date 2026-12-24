@@ -5,6 +5,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import numpy as np
+
 from src.data import load_dataset, split_dataset
 from src.model import build_model, load_model, save_model
 from src.predict import main as predict_main
@@ -21,7 +23,7 @@ class FakePredictionModel:
         return [1]
 
     def predict_proba(self, passenger):
-        return [[0.25, 0.75]]
+        return np.array([[0.25, 0.75]])
 
 
 class ModelPersistenceTests(unittest.TestCase):
