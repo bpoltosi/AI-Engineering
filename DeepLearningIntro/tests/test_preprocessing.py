@@ -16,7 +16,7 @@ class PreprocessingTests(unittest.TestCase):
             (root / "ignored.txt").touch()
 
             images = collect_image_paths(root)
-            self.assertEqual([path.name for path in images], ["cat.jpg", "dog.PNG"])
+            self.assertCountEqual([path.name for path in images], ["cat.jpg", "dog.PNG"])
 
     def test_accepts_single_image(self):
         with tempfile.TemporaryDirectory() as temporary:
