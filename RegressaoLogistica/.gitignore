@@ -1,0 +1,25 @@
+# Ambientes virtuais
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Modelo treinado (gerado localmente)
+models/
+*.pth
+*.pkl
+
+# FastAI
+.fastai/
+
+# Relatórios e benchmarks gerados
+reports/*.json
+reports/*.csv
+
+# VS Code
+.vscode/
