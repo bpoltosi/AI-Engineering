@@ -2,56 +2,105 @@
 
 Projeto de estudo de Machine Learning que utiliza **Regressão Logística** para estimar a sobrevivência de passageiros do Titanic a partir de características disponíveis no dataset.
 
-O objetivo é praticar preparação de dados, divisão entre treino e teste, treinamento de um classificador linear, avaliação com métricas de classificação e previsão para novos exemplos.
+O projeto separa o treinamento da previsão. O pipeline é treinado e salvo em um arquivo local; nas execuções seguintes, a aplicação carrega esse modelo pronto e solicita os dados do passageiro no terminal, sem treinar novamente.
 
 ## Tecnologias
 
 - Python 3.11
 - pandas e NumPy
 - scikit-learn
+- joblib para persistência do pipeline
 - Pipeline e ColumnTransformer para organizar o pré-processamento
 
 ## Dataset e variáveis
 
-O arquivo utilizado é dataset/titanic.csv, versionado junto ao projeto.
+O arquivo utilizado é `dataset/titanic.csv`, versionado junto ao projeto.
 
-A variável-alvo é Survived:
-- 0: passageiro não sobreviveu.
-- 1: passageiro sobreviveu.
+A variável-alvo é `Survived`:
+- `0`: passageiro não sobreviveu.
+- `1`: passageiro sobreviveu.
 
 O modelo utiliza as seguintes features:
-- Pclass: classe da passagem.
-- Sex: sexo registrado no dataset.
-- Age: idade.
-- SibSp: quantidade de irmãos/cônjuge a bordo.
-- Parch: quantidade de pais/filhos a bordo.
-- Fare: tarifa paga.
+- `Pclass`: classe da passagem.
+- `Sex`: sexo registrado no dataset.
+- `Age`: idade.
+- `SibSp`: quantidade de irmãos/cônjuge a bordo.
+- `Parch`: quantidade de pais/filhos a bordo.
+- `Fare`: tarifa paga.
 
 As colunas que não fazem parte desse escopo, como nome, cabine e número do ticket, não são utilizadas no primeiro modelo.
 
 ## Preparar o ambiente no Windows
 
-Execute os comandos a partir da pasta RegressaoLogistica:
+Execute os comandos a partir da pasta `RegressaoLogistica`:
 
-    py -3.11 -m venv .venv
-    .\.venv\Scripts\Activate.ps1
-    python -m pip install --upgrade pip
-    pip install -r requirements.txt
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
 
 Caso a ativação do ambiente seja bloqueada pelo PowerShell, libere a execução somente na sessão atual:
 
-    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-    .\.venv\Scripts\Activate.ps1
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
 
-## Executar o projeto
+## 1. Treinar e salvar o modelo (uma vez)
 
-Com o ambiente virtual ativado:
+O treinamento é uma ação explícita. Execute:
 
-    python main.py
+```powershell
+python -m src.train
+```
 
-O programa carrega o CSV, valida as colunas necessárias, divide os registros em treino e teste de forma estratificada, treina a Regressão Logística, imprime as métricas e executa uma previsão demonstrativa.
+O comando:
+1. Carrega e valida `dataset/titanic.csv`.
+2. Faz uma divisão estratificada para avaliar o modelo em dados separados.
+3. Apresenta as métricas e a comparação com o baseline majoritário.
+4. Ajusta o pipeline definitivo com todos os registros disponíveis.
+5. Salva o modelo em `models/logistic_regression.joblib`.
 
-O caminho do dataset é resolvido a partir dos arquivos do projeto. Portanto, a execução não depende de iniciar o terminal em um diretório específico.
+A pasta `models/` é criada automaticamente. O arquivo do modelo fica somente no ambiente local e é ignorado pelo Git; cada instalação/ambiente precisa executar o treinamento uma vez.
+
+Por segurança, um artefato existente não é substituído automaticamente. Para treinar novamente e substituir o arquivo:
+
+```powershell
+python -m src.train --overwrite
+```
+
+A opção `--overwrite` deve ser usada somente quando você realmente quiser atualizar o modelo salvo.
+
+## 2. Prever passageiros sem treinar novamente
+
+Depois que o modelo estiver salvo, execute:
+
+```powershell
+python main.py
+```
+
+Também é possível executar o módulo diretamente:
+
+```powershell
+python -m src.predict
+```
+
+A aplicação carrega o arquivo `models/logistic_regression.joblib` uma única vez e pergunta no terminal:
+
+- Classe da passagem (1, 2 ou 3).
+- Sexo (Feminino ou Masculino).
+- Idade.
+- Quantidade de irmãos/cônjuge a bordo.
+- Quantidade de pais/filhos a bordo.
+- Tarifa paga.
+
+Depois da previsão, é possível informar outro passageiro. O mesmo modelo permanece carregado durante toda a sessão.
+
+Entradas inválidas são rejeitadas e o programa solicita novamente o campo. A previsão não abre o CSV, não ajusta o pipeline e não chama o treinamento.
+
+Caso o arquivo do modelo não exista, a aplicação informa que é necessário executar `python -m src.train`. Ela **não treina automaticamente**.
 
 ## Como o modelo funciona
 
@@ -62,62 +111,36 @@ O pré-processamento está encapsulado em um Pipeline do scikit-learn:
 - Pclass e Sex são codificadas com OneHotEncoder.
 - O classificador final é LogisticRegression, com max_iter igual a 1000.
 
-O Pipeline é ajustado somente com os dados de treino. A divisão de teste utiliza 20% dos registros, estratificação pela variável-alvo e semente fixa 42, permitindo reproduzir os resultados.
+Na etapa de avaliação, o modelo é treinado somente com a partição de treino, e as métricas são calculadas na partição reservada de teste. Após essa avaliação, o pipeline definitivo é ajustado novamente com todos os registros e salvo para uso futuro.
 
 ## Avaliação
 
-São exibidas:
+O comando de treinamento apresenta:
 - Acurácia.
 - Precisão, recall e F1-score macro.
 - Relatório de classificação por classe.
 - Matriz de confusão, com linhas representando valores reais e colunas representando previsões.
 - ROC-AUC calculado a partir das probabilidades previstas.
+- Comparação com um DummyClassifier de estratégia majoritária.
 
-O resultado também é comparado com um DummyClassifier de estratégia majoritária, que serve como referência simples. Essa comparação ajuda a verificar se o modelo aprende padrões além de prever sempre a classe mais frequente.
-
-As métricas são calculadas sobre o conjunto de teste, que não participa do ajuste do Pipeline. Não se deve ajustar o modelo repetidamente com base nos resultados do conjunto de teste.
-
-## Prever um novo passageiro
-
-A função predict_survival, em src/prediction.py, recebe as mesmas features utilizadas no treinamento. Exemplo:
-
-    from src.data import load_dataset, split_dataset
-    from src.model import build_model
-    from src.prediction import predict_survival
-
-    data = load_dataset()
-    X_train, X_test, y_train, y_test = split_dataset(data)
-
-    model = build_model()
-    model.fit(X_train, y_train)
-
-    result = predict_survival(
-        model,
-        pclass=1,
-        sex="Feminino",
-        age=22,
-        sibsp=0,
-        parch=0,
-        fare=80.0,
-    )
-
-    print(result)
-
-A função valida os dados de entrada, reaproveita o pré-processamento já ajustado e retorna a classe prevista e a probabilidade estimada de sobrevivência.
+A comparação utiliza a mesma divisão de treino/teste e serve como referência simples para verificar se o modelo supera a previsão constante da classe mais frequente.
 
 ## Testes automatizados
 
-Instale as dependências e execute, dentro da pasta do projeto:
+Com as dependências instaladas, execute dentro da pasta do projeto:
 
-    python -m compileall -q src tests main.py
-    python -m unittest discover -s tests -t . -v
+```powershell
+python -m compileall -q src tests main.py
+python -m unittest discover -s tests -t . -v
+```
 
-Os testes utilizam o dataset versionado e verificam carregamento, validação, divisão dos dados, uso efetivo da Regressão Logística, probabilidades, métricas, baseline e entradas inválidas.
+Os testes verificam carregamento, validação, divisão dos dados, uso efetivo da Regressão Logística, métricas, baseline, persistência, carregamento, entradas inválidas e fluxo interativo. A suíte não depende de interação manual nem de um modelo previamente salvo no diretório `models/`.
 
-## Limitações
+## Limitações e observações
 
 - A saída representa uma estimativa estatística, não uma certeza sobre o destino de uma pessoa.
 - O dataset possui vieses e limitações históricas; as relações aprendidas não devem ser interpretadas como causais.
 - A primeira versão utiliza um conjunto pequeno de features e parâmetros padrão, sem busca extensa de hiperparâmetros.
 - A probabilidade prevista pelo modelo não é necessariamente calibrada.
+- O arquivo joblib deve ser carregado somente se tiver sido gerado por este projeto ou por uma fonte confiável. Arquivos serializados podem executar código durante o carregamento.
 - O resultado depende da amostra, da divisão treino/teste e das escolhas de pré-processamento.
